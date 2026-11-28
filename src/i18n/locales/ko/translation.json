@@ -864,6 +864,11 @@
         "verdictOk": "키 이벤트가 Jarvis에 정상적으로 도달하고 있습니다.",
         "verdictNoEvents": "이벤트가 감지되지 않았습니다. 테스트 중에 키를 누르셨나요?",
         "failed": "진단 실패: {{error}}"
+      },
+      "wakeWord": {
+        "label": "Wake word",
+        "description": "Say the wake word to start assistant mode without pressing a shortcut. Keeps the microphone open and transcribes nearby speech on this computer to listen for it, which uses more battery.",
+        "wordLabel": "Word"
       }
     },
     "about": {

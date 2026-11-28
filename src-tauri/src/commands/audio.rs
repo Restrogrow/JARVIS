@@ -201,6 +201,41 @@ pub fn get_microphone_mode(app: AppHandle) -> Result<bool, String> {
 
 #[tauri::command]
 #[specta::specta]
+pub fn update_wake_word_enabled(app: AppHandle, enabled: bool) -> Result<(), String> {
+    let mut settings = get_settings(&app);
+    settings.wake_word_enabled = enabled;
+    write_settings(&app, settings);
+    crate::wake_word::sync_with_settings(&app);
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn get_wake_word_enabled(app: AppHandle) -> Result<bool, String> {
+    Ok(get_settings(&app).wake_word_enabled)
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn update_wake_word(app: AppHandle, word: String) -> Result<(), String> {
+    let word = word.trim().to_string();
+    if word.is_empty() {
+        return Err("Wake word khali nahi ho sakta.".to_string());
+    }
+    let mut settings = get_settings(&app);
+    settings.wake_word = word;
+    write_settings(&app, settings);
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn get_wake_word(app: AppHandle) -> Result<String, String> {
+    Ok(get_settings(&app).wake_word)
+}
+
+#[tauri::command]
+#[specta::specta]
 pub async fn get_available_microphones() -> Result<Vec<AudioDevice>, String> {
     // cpal device enumeration can stall — run it off the webview/main run loop.
     tokio::task::spawn_blocking(|| {

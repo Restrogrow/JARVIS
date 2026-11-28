@@ -191,6 +191,10 @@ pub fn initialize_shortcuts(app: AppHandle) -> Result<(), String> {
     app.manage(ShortcutsInitialized);
     crate::secure_input::reconcile_fallback(&app);
 
+    // Needs the shortcut/recording stack up: the listener borrows the same
+    // microphone and yields it back to these bindings.
+    crate::wake_word::sync_with_settings(&app);
+
     log::info!("Shortcuts initialized successfully");
     Ok(())
 }

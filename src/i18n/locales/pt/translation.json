@@ -864,6 +864,11 @@
         "verdictOk": "Os eventos de tecla estão chegando normalmente ao Jarvis.",
         "verdictNoEvents": "Nenhum evento capturado — você pressionou alguma tecla durante o teste?",
         "failed": "Falha no diagnóstico: {{error}}"
+      },
+      "wakeWord": {
+        "label": "Wake word",
+        "description": "Say the wake word to start assistant mode without pressing a shortcut. Keeps the microphone open and transcribes nearby speech on this computer to listen for it, which uses more battery.",
+        "wordLabel": "Word"
       }
     },
     "about": {

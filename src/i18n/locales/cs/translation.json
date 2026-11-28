@@ -864,6 +864,11 @@
         "verdictOk": "Události kláves dorazí do Jarvis normálně.",
         "verdictNoEvents": "Nebyly zachyceny žádné události — stiskli jste během testu nějaké klávesy?",
         "failed": "Diagnostika selhala: {{error}}"
+      },
+      "wakeWord": {
+        "label": "Wake word",
+        "description": "Say the wake word to start assistant mode without pressing a shortcut. Keeps the microphone open and transcribes nearby speech on this computer to listen for it, which uses more battery.",
+        "wordLabel": "Word"
       }
     },
     "about": {

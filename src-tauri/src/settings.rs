@@ -441,6 +441,15 @@ pub struct AppSettings {
     pub onboarding_completed: bool,
     #[serde(default = "default_always_on_microphone")]
     pub always_on_microphone: bool,
+    /// Listen for a spoken wake word instead of needing the assistant hotkey.
+    /// Off by default: it keeps the mic open and transcribes nearby speech
+    /// (locally) to look for the word, which costs power.
+    #[serde(default)]
+    pub wake_word_enabled: bool,
+    /// The word that triggers assistant mode. Matched case-insensitively
+    /// against the start of what was said.
+    #[serde(default = "default_wake_word")]
+    pub wake_word: String,
     #[serde(default)]
     pub selected_microphone: Option<String>,
     /// Which input channel to use on the selected microphone device.
@@ -590,6 +599,10 @@ fn default_hold_threshold_ms() -> u64 {
 
 fn default_always_on_microphone() -> bool {
     false
+}
+
+fn default_wake_word() -> String {
+    "jarvis".to_string()
 }
 
 fn default_translate_to_english() -> bool {
@@ -1046,6 +1059,8 @@ pub fn get_default_settings() -> AppSettings {
         selected_model: "".to_string(),
         onboarding_completed: false,
         always_on_microphone: false,
+        wake_word_enabled: false,
+        wake_word: default_wake_word(),
         spoken_languages: Vec::new(),
         selected_microphone: None,
         selected_channel: None,

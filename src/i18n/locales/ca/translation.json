@@ -864,6 +864,11 @@
         "verdictOk": "Els esdeveniments de tecla arriben al Jarvis amb normalitat.",
         "verdictNoEvents": "No s'ha capturat cap esdeveniment. Heu premut alguna tecla durant la prova?",
         "failed": "El diagnòstic ha fallat: {{error}}"
+      },
+      "wakeWord": {
+        "label": "Wake word",
+        "description": "Say the wake word to start assistant mode without pressing a shortcut. Keeps the microphone open and transcribes nearby speech on this computer to listen for it, which uses more battery.",
+        "wordLabel": "Word"
       }
     },
     "about": {

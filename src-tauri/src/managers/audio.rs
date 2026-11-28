@@ -19,6 +19,22 @@ use std::time::{Duration, Instant};
 use tauri::{Emitter, Manager};
 
 const STREAM_IDLE_TIMEOUT: Duration = Duration::from_secs(30);
+/// Binding id wake-word listening records under. Not a user-facing binding:
+/// it never appears in settings and `is_transcribe_binding` ignores it.
+pub const WAKE_BINDING_ID: &str = "__wake_word__";
+
+/// How long a real binding waits for wake-word listening to release the mic.
+/// Long enough for a capture to stop, short enough that a wedged listener
+/// doesn't make the hotkey feel broken.
+const WAKE_YIELD_TIMEOUT: Duration = Duration::from_millis(500);
+
+fn now_ms() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
+}
+
 const SILERO_VAD_THRESHOLD: f32 = 0.3;
 const EARSHOT_VAD_THRESHOLD: f32 = 0.5;
 
@@ -489,6 +505,14 @@ pub struct AudioRecordingManager {
     /// VAD-passed frames for live streaming, via a shared `StreamRouter`
     /// (captured directly, not via Tauri state — see its docs).
     on_audio: AudioFrameCallback,
+    /// Unix-millis of the last frame that passed VAD. Only speech reaches
+    /// `on_audio`, so "nothing for a while" means the speaker stopped — that
+    /// is how wake-word listening finds utterance boundaries without a second
+    /// detector. 0 means no frame has arrived yet.
+    last_speech_frame_ms: Arc<AtomicU64>,
+    /// Set when a real binding wants the microphone while wake-word listening
+    /// holds it. The listener polls this and releases; see `request_wake_yield`.
+    wake_yield: Arc<AtomicBool>,
     is_open: Arc<Mutex<bool>>,
     is_recording: Arc<Mutex<bool>>,
     mute_state: Arc<Mutex<MuteState>>,
@@ -533,7 +557,14 @@ impl AudioRecordingManager {
             let app_handle = app.clone();
             Arc::new(move |levels| utils::emit_levels(&app_handle, &levels))
         };
-        let on_audio: AudioFrameCallback = Arc::new(move |frame| stream_router.feed(frame));
+        let last_speech_frame_ms = Arc::new(AtomicU64::new(0));
+        let on_audio: AudioFrameCallback = {
+            let stamp = Arc::clone(&last_speech_frame_ms);
+            Arc::new(move |frame| {
+                stamp.store(now_ms(), Ordering::Relaxed);
+                stream_router.feed(frame)
+            })
+        };
 
         let manager = Self {
             state: Arc::new(Mutex::new(RecordingState::Idle)),
@@ -546,6 +577,8 @@ impl AudioRecordingManager {
             airpods_mode: Arc::new(AtomicBool::new(settings.airpods_mode)),
             on_levels,
             on_audio,
+            last_speech_frame_ms,
+            wake_yield: Arc::new(AtomicBool::new(false)),
             is_open: Arc::new(Mutex::new(false)),
             is_recording: Arc::new(Mutex::new(false)),
             mute_state: Arc::new(Mutex::new(MuteState::default())),
@@ -1034,11 +1067,67 @@ impl AudioRecordingManager {
         );
     }
 
+    /// Milliseconds since the last frame that passed VAD, or `u64::MAX` if no
+    /// speech has been seen yet.
+    pub fn ms_since_speech(&self) -> u64 {
+        match self.last_speech_frame_ms.load(Ordering::Relaxed) {
+            0 => u64::MAX,
+            at => now_ms().saturating_sub(at),
+        }
+    }
+
+    /// Clears the speech clock so the next utterance is measured from now.
+    pub fn reset_speech_clock(&self) {
+        self.last_speech_frame_ms.store(0, Ordering::Relaxed);
+    }
+
+    /// True while a real binding is waiting for the microphone. Wake-word
+    /// listening polls this and stops its capture.
+    pub fn wake_yield_requested(&self) -> bool {
+        self.wake_yield.load(Ordering::Acquire)
+    }
+
+    /// Asks wake-word listening to release the microphone, and waits briefly
+    /// for it to do so.
+    ///
+    /// The listener occupies the recorder between its own start/stop cycles,
+    /// so without this a hotkey pressed mid-cycle would be refused with
+    /// "Already recording". The wait is short and bounded: if the listener is
+    /// wedged we fall through and the normal "already recording" error is
+    /// returned, exactly as before this feature existed.
+    fn request_wake_yield(&self) {
+        let listening = matches!(
+            &*self.state.lock().unwrap(),
+            RecordingState::Recording { binding_id } if binding_id == WAKE_BINDING_ID
+        );
+        if !listening {
+            return;
+        }
+
+        debug!("Wake-word listening holds the mic; asking it to yield");
+        self.wake_yield.store(true, Ordering::Release);
+
+        let deadline = Instant::now() + WAKE_YIELD_TIMEOUT;
+        while Instant::now() < deadline {
+            if matches!(&*self.state.lock().unwrap(), RecordingState::Idle) {
+                debug!("Wake-word listening released the mic");
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        warn!("Wake-word listening did not release the mic in time");
+    }
+
     pub fn try_start_recording(
         &self,
         binding_id: &str,
         vad_policy: VadPolicy,
     ) -> Result<RecordingReadiness, anyhow::Error> {
+        // A real binding always outranks wake-word listening.
+        if binding_id != WAKE_BINDING_ID {
+            self.request_wake_yield();
+        }
+
         let mut state = self.state.lock().unwrap();
         if !matches!(*state, RecordingState::Idle) {
             return Err(anyhow::anyhow!("Already recording"));
@@ -1285,6 +1374,10 @@ impl AudioRecordingManager {
 
                 *self.is_recording.lock().unwrap() = false;
                 self.set_state(&mut self.state.lock().unwrap(), RecordingState::Idle);
+                // The yield request is satisfied the moment we go Idle. Clear
+                // it here rather than in the listener so a listener that died
+                // mid-capture can't leave the flag set and stop the next one.
+                self.wake_yield.store(false, Ordering::Release);
 
                 // In on-demand mode, close the mic (lazily if the setting is enabled)
                 if matches!(*self.mode.lock().unwrap(), MicrophoneMode::OnDemand) {

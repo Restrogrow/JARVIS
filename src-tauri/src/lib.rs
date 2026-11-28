@@ -31,6 +31,7 @@ mod signal_handle;
 mod system_languages;
 mod transcription_coordinator;
 mod transcription_hook;
+mod wake_word;
 mod tray;
 mod tray_i18n;
 mod utils;
@@ -789,6 +790,10 @@ pub fn run(cli_args: CliArgs) {
             commands::models::rescan_local_models,
             commands::audio::update_microphone_mode,
             commands::audio::get_microphone_mode,
+            commands::audio::update_wake_word_enabled,
+            commands::audio::get_wake_word_enabled,
+            commands::audio::update_wake_word,
+            commands::audio::get_wake_word,
             commands::audio::get_windows_microphone_permission_status,
             commands::audio::open_microphone_privacy_settings,
             commands::audio::get_available_microphones,

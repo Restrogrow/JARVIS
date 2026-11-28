@@ -90,6 +90,9 @@ const settingUpdaters: {
 } = {
   always_on_microphone: (value) =>
     commands.updateMicrophoneMode(value as boolean),
+  wake_word_enabled: (value) =>
+    commands.updateWakeWordEnabled(value as boolean),
+  wake_word: (value) => commands.updateWakeWord(value as string),
   audio_feedback: (value) =>
     commands.changeAudioFeedbackSetting(value as boolean),
   audio_feedback_volume: (value) =>
