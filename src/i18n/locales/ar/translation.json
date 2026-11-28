@@ -864,11 +864,6 @@
         "verdictOk": "أحداث المفاتيح تصل إلى Jarvis بشكل طبيعي.",
         "verdictNoEvents": "لم يُسجَّل أي حدث — هل ضغطت أي مفاتيح أثناء الاختبار؟",
         "failed": "فشل التشخيص: {{error}}"
-      },
-      "wakeWord": {
-        "label": "Wake word",
-        "description": "Say the wake word to start assistant mode without pressing a shortcut. Keeps the microphone open and transcribes nearby speech on this computer to listen for it, which uses more battery.",
-        "wordLabel": "Word"
       }
     },
     "about": {
@@ -902,6 +897,15 @@
           "description": "استنتاج عالي الأداء لنموذج التعرف التلقائي على الكلام Whisper من OpenAI",
           "details": ".يستخدم Jarvis برنامج ggml لمعالجة سريعة ومحلية لتحويل الكلام إلى نص. شكراً للعمل الرائع الذي قام به Georgi Gerganov والمساهمون"
         }
+      }
+    },
+    "assistant": {
+      "title": "Assistant",
+      "description": "Speak an instruction instead of text. With something selected it rewrites the selection; with nothing selected it answers your question or opens what you asked for. Needs an AI provider — set one up under AI post-processing.",
+      "wakeWord": {
+        "label": "Wake word",
+        "description": "Start assistant mode by saying the wake word, with no shortcut. Keeps the microphone open and transcribes nearby speech on this computer to listen for it, which uses more battery.",
+        "wordLabel": "Word"
       }
     }
   },

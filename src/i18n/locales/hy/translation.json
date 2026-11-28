@@ -864,11 +864,6 @@
         "verdictOk": "Ստեղների իրադարձությունները բնականոն կերպով հասնում են Jarvis-ին։",
         "verdictNoEvents": "Ոչ մի իրադարձություն չի գրանցվել — թեստի ընթացքում ստեղներ սեղմե՞լ եք։",
         "failed": "Ախտորոշումը ձախողվեց՝ {{error}}"
-      },
-      "wakeWord": {
-        "label": "Wake word",
-        "description": "Say the wake word to start assistant mode without pressing a shortcut. Keeps the microphone open and transcribes nearby speech on this computer to listen for it, which uses more battery.",
-        "wordLabel": "Word"
       }
     },
     "about": {
@@ -902,6 +897,15 @@
           "description": "Բարձր արտադրողականությամբ թենզորային գրադարան՝ սարքի վրա մեքենայական ուսուցման արտածման համար",
           "details": "Jarvis-ի տեղային խոսքից տեքստ փոխակերպումը կառուցված է transcribe.cpp-ի և ggml-ի վրա։ Շնորհակալություն Գեորգի Գերգանովին և մշակման մասնակիցներին՝ հրաշալի աշխատանքի համար։"
         }
+      }
+    },
+    "assistant": {
+      "title": "Assistant",
+      "description": "Speak an instruction instead of text. With something selected it rewrites the selection; with nothing selected it answers your question or opens what you asked for. Needs an AI provider — set one up under AI post-processing.",
+      "wakeWord": {
+        "label": "Wake word",
+        "description": "Start assistant mode by saying the wake word, with no shortcut. Keeps the microphone open and transcribes nearby speech on this computer to listen for it, which uses more battery.",
+        "wordLabel": "Word"
       }
     }
   },

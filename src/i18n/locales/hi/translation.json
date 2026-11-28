@@ -864,11 +864,6 @@
         "verdictOk": "कुंजी इवेंट Jarvis तक सामान्य रूप से पहुँच रहे हैं.",
         "verdictNoEvents": "कोई इवेंट कैप्चर नहीं हुआ — क्या आपने टेस्ट के दौरान कोई कुंजी दबाई थी?",
         "failed": "डायग्नोस्टिक विफल: {{error}}"
-      },
-      "wakeWord": {
-        "label": "Wake word",
-        "description": "Say the wake word to start assistant mode without pressing a shortcut. Keeps the microphone open and transcribes nearby speech on this computer to listen for it, which uses more battery.",
-        "wordLabel": "Word"
       }
     },
     "about": {
@@ -902,6 +897,15 @@
           "description": "डिवाइस पर ही मशीन लर्निंग इन्फ़रेंस के लिए हाई-परफ़ॉर्मेंस टेंसर लाइब्रेरी",
           "details": "Jarvis का लोकल स्पीच-टू-टेक्स्ट transcribe.cpp और ggml पर आधारित है. Georgi Gerganov और योगदान देने वालों के शानदार काम के लिए धन्यवाद."
         }
+      }
+    },
+    "assistant": {
+      "title": "Assistant",
+      "description": "Speak an instruction instead of text. With something selected it rewrites the selection; with nothing selected it answers your question or opens what you asked for. Needs an AI provider — set one up under AI post-processing.",
+      "wakeWord": {
+        "label": "Wake word",
+        "description": "Start assistant mode by saying the wake word, with no shortcut. Keeps the microphone open and transcribes nearby speech on this computer to listen for it, which uses more battery.",
+        "wordLabel": "Word"
       }
     }
   },

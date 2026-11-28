@@ -42,15 +42,15 @@ export const WakeWord: React.FC<WakeWordProps> = React.memo(
           checked={enabled}
           onChange={(on) => updateSetting("wake_word_enabled", on)}
           isUpdating={isUpdating("wake_word_enabled")}
-          label={t("settings.debug.wakeWord.label")}
-          description={t("settings.debug.wakeWord.description")}
+          label={t("settings.assistant.wakeWord.label")}
+          description={t("settings.assistant.wakeWord.description")}
           descriptionMode={descriptionMode}
           grouped={grouped}
         />
         {enabled && (
           <label className="flex items-center gap-2 pl-1 text-sm">
             <span className="text-text/70">
-              {t("settings.debug.wakeWord.wordLabel")}
+              {t("settings.assistant.wakeWord.wordLabel")}
             </span>
             <input
               type="text"
