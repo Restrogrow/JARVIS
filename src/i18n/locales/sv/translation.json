@@ -724,7 +724,9 @@
       "showMore": "Visa mer",
       "showLess": "Visa mindre",
       "dropTitle": "Släpp för att transkribera",
-      "dropDescription": "Den visas i historiken."
+      "dropDescription": "Den visas i historiken.",
+      "summarize": "Summarise with AI",
+      "summarizing": "Summarising…"
     },
     "debug": {
       "title": "Felsökning",

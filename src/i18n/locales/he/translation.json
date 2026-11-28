@@ -724,7 +724,9 @@
       "showMore": "הצג עוד",
       "showLess": "הצג פחות",
       "dropTitle": "שחררו כדי לתמלל",
-      "dropDescription": "הוא יופיע בהיסטוריה."
+      "dropDescription": "הוא יופיע בהיסטוריה.",
+      "summarize": "Summarise with AI",
+      "summarizing": "Summarising…"
     },
     "debug": {
       "title": "ניפוי שגיאות",

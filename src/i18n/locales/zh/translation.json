@@ -724,7 +724,9 @@
       "showMore": "显示更多",
       "showLess": "收起",
       "dropTitle": "拖放到此处进行转录",
-      "dropDescription": "它会出现在历史记录中。"
+      "dropDescription": "它会出现在历史记录中。",
+      "summarize": "Summarise with AI",
+      "summarizing": "Summarising…"
     },
     "debug": {
       "title": "调试",

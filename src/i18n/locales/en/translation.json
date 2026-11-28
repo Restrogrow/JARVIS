@@ -724,7 +724,9 @@
       "showMore": "Show more",
       "showLess": "Show less",
       "dropTitle": "Drop to transcribe",
-      "dropDescription": "It'll show up in History."
+      "dropDescription": "It'll show up in History.",
+      "summarize": "Summarise with AI",
+      "summarizing": "Summarising…"
     },
     "debug": {
       "title": "Debug",

@@ -724,7 +724,9 @@
       "showMore": "Pokaż więcej",
       "showLess": "Pokaż mniej",
       "dropTitle": "Upuść, aby transkrybować",
-      "dropDescription": "Pojawi się w historii."
+      "dropDescription": "Pojawi się w historii.",
+      "summarize": "Summarise with AI",
+      "summarizing": "Summarising…"
     },
     "debug": {
       "title": "Debugowanie",

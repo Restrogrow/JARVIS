@@ -724,7 +724,9 @@
       "showMore": "แสดงเพิ่มเติม",
       "showLess": "แสดงน้อยลง",
       "dropTitle": "วางเพื่อถอดเสียง",
-      "dropDescription": "รายการจะแสดงในประวัติ"
+      "dropDescription": "รายการจะแสดงในประวัติ",
+      "summarize": "Summarise with AI",
+      "summarizing": "Summarising…"
     },
     "debug": {
       "title": "ดีบัก",

@@ -1012,6 +1012,23 @@ async deleteHistoryEntry(id: number) : Promise<Result<null, string>> {
 }
 },
 /**
+ * Summarises a recorded transcript with the configured AI provider and stores
+ * the result on the entry.
+ * 
+ * This is the only step of meeting mode that needs the network, and it runs
+ * long after the call — so losing connection during a meeting costs nothing.
+ * The summary is saved in `post_processed_text`, the same field the history UI
+ * already shows for post-processed dictations.
+ */
+async summarizeHistoryEntry(id: number) : Promise<Result<HistoryEntry, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("summarize_history_entry", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * Queues the entry to be transcribed again with the current model. Its
  * progress and outcome arrive as `TranscriptionJob` events.
  */

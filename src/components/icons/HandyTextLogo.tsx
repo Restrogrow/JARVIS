@@ -6,6 +6,9 @@
  * component name, same props, same viewBox aspect ratio (930x328), so every
  * call site keeps working and the logo still scales with `width`/`height`.
  */
+/** The product name. A brand, so it is not translated. */
+const BRAND = "Jarvis";
+
 const HandyTextLogo = ({
   width,
   height,
@@ -35,7 +38,7 @@ const HandyTextLogo = ({
         letterSpacing="-12"
         fontFamily="Georgia, 'Times New Roman', serif"
       >
-        Jarvis
+        {BRAND}
       </text>
     </svg>
   );

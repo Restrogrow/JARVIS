@@ -139,3 +139,101 @@ pub async fn update_recording_retention_period(
 
     Ok(())
 }
+
+/// Prompt for summarising a recorded meeting.
+///
+/// Written for a transcript with no speaker labels — the ASR gives one
+/// continuous stream of text — so it asks for what was decided rather than who
+/// said what, which the model cannot know and would otherwise invent.
+const MEETING_SUMMARY_PROMPT: &str = "\
+You are summarising the transcript of a meeting or call.
+
+The transcript comes from speech recognition: it has no speaker labels, it may
+have mistranscribed names and numbers, and it may switch between languages.
+Work with what is there — never invent a detail to fill a gap, and never
+attribute something to a named person unless the transcript names them.
+
+Write, in this order, skipping any section the transcript has nothing for:
+
+**Summary** — 2-4 sentences on what the meeting was about and where it landed.
+
+**Decisions** — what was actually agreed, one bullet each.
+
+**Action items** — who does what by when, one bullet each. Write the owner as
+the transcript names them, or \"unassigned\" when it does not.
+
+**Open questions** — anything raised and left unresolved.
+
+Reply in the language the transcript is mostly in. Plain markdown, no preamble.";
+
+/// Summarises a recorded transcript with the configured AI provider and stores
+/// the result on the entry.
+///
+/// This is the only step of meeting mode that needs the network, and it runs
+/// long after the call — so losing connection during a meeting costs nothing.
+/// The summary is saved in `post_processed_text`, the same field the history UI
+/// already shows for post-processed dictations.
+#[tauri::command]
+#[specta::specta]
+pub async fn summarize_history_entry(
+    app: AppHandle,
+    history_manager: State<'_, Arc<HistoryManager>>,
+    id: i64,
+) -> Result<HistoryEntry, String> {
+    let entry = history_manager
+        .get_entry_by_id(id)
+        .await
+        .map_err(|e| e.to_string())?
+        .ok_or_else(|| format!("History entry {id} not found"))?;
+
+    let transcript = entry.transcription_text.trim();
+    if transcript.is_empty() {
+        return Err("Is recording me transcribe karne layak kuch nahi hai.".to_string());
+    }
+
+    let settings = crate::settings::get_settings(&app);
+    let provider = settings
+        .active_post_process_provider()
+        .cloned()
+        .ok_or("No AI provider selected. Settings -> AI post-processing me ek chuno.")?;
+    let model = settings
+        .post_process_models
+        .get(&provider.id)
+        .cloned()
+        .unwrap_or_default();
+    if model.trim().is_empty() {
+        return Err(format!("Provider '{}' ka model set nahi hai.", provider.id));
+    }
+    let api_key = settings
+        .post_process_api_keys
+        .get(&provider.id)
+        .cloned()
+        .unwrap_or_default();
+
+    let summary = crate::llm_client::send_chat_completion_with_schema(
+        &provider,
+        api_key,
+        &model,
+        transcript.to_string(),
+        Some(MEETING_SUMMARY_PROMPT.to_string()),
+        None,
+        matches!(provider.id.as_str(), "custom" | "openrouter"),
+    )
+    .await?
+    .unwrap_or_default();
+
+    let summary = summary.trim();
+    if summary.is_empty() {
+        return Err("Model ne khali summary di.".to_string());
+    }
+
+    history_manager
+        .update_transcription(
+            id,
+            entry.transcription_text.clone(),
+            Some(summary.to_string()),
+            Some("Meeting summary".to_string()),
+            None,
+        )
+        .map_err(|e| e.to_string())
+}

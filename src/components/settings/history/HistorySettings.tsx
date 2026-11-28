@@ -14,6 +14,7 @@ import {
   FilePlus,
   FolderOpen,
   RotateCcw,
+  Sparkles,
   Star,
   Trash2,
   X,
@@ -403,7 +404,22 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
   const [cancelling, setCancelling] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [overflows, setOverflows] = useState(false);
+  const [summarizing, setSummarizing] = useState(false);
   const textRef = useRef<HTMLParagraphElement>(null);
+
+  // The only step of a recording that needs the network, run long after the
+  // recording itself. The entry updates in place via the history-updated event.
+  const handleSummarize = async () => {
+    setSummarizing(true);
+    try {
+      const result = await commands.summarizeHistoryEntry(entry.id);
+      if (result.status === "error") {
+        notify({ title: result.error });
+      }
+    } finally {
+      setSummarizing(false);
+    }
+  };
 
   // Queued or being transcribed in the background.
   const retrying = job !== undefined;
@@ -525,6 +541,18 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
               <RotateCcw width={16} height={16} />
             </IconButton>
           )}
+          <IconButton
+            onClick={handleSummarize}
+            disabled={!hasTranscription || summarizing}
+            active={!!entry.post_processed_text}
+            title={
+              summarizing
+                ? t("settings.history.summarizing")
+                : t("settings.history.summarize")
+            }
+          >
+            <Sparkles width={16} height={16} />
+          </IconButton>
           <IconButton
             onClick={handleDeleteEntry}
             title={t("settings.history.delete")}
