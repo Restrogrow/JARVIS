@@ -997,6 +997,28 @@ pub fn get_default_settings() -> AppSettings {
             current_binding: default_post_process_shortcut.to_string(),
         },
     );
+    // Assistant mode. Same recording flow as transcribe, but the transcript is
+    // an instruction rather than text to type: with a selection it rewrites it,
+    // without one it answers or opens something.
+    #[cfg(target_os = "windows")]
+    let default_assistant_shortcut = "ctrl+alt+space";
+    #[cfg(target_os = "macos")]
+    let default_assistant_shortcut = "option+ctrl+space";
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    let default_assistant_shortcut = "ctrl+alt+a";
+
+    bindings.insert(
+        "assistant".to_string(),
+        ShortcutBinding {
+            id: "assistant".to_string(),
+            name: "Assistant".to_string(),
+            description:
+                "Speak an instruction. With text selected it rewrites the selection; otherwise it answers or opens what you asked for."
+                    .to_string(),
+            default_binding: default_assistant_shortcut.to_string(),
+            current_binding: default_assistant_shortcut.to_string(),
+        },
+    );
     bindings.insert(
         "cancel".to_string(),
         ShortcutBinding {

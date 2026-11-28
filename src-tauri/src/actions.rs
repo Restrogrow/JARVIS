@@ -134,6 +134,10 @@ pub trait ShortcutAction: Send + Sync {
 // Transcribe Action
 struct TranscribeAction {
     post_process: bool,
+    /// Assistant mode: the transcript is an instruction, not text to type.
+    /// Replaces post-processing rather than running alongside it — the
+    /// assistant has its own prompt and decides what gets pasted, if anything.
+    assistant: bool,
 }
 
 /// Field name for structured output JSON schema
@@ -736,7 +740,10 @@ impl ShortcutAction for TranscribeAction {
         play_feedback_sound(app, SoundType::Stop);
 
         let binding_id = binding_id.to_string(); // Clone binding_id for the async task
-        let post_process = self.post_process;
+        let assistant = self.assistant;
+        // Assistant mode runs its own LLM step, so the post-processing one is
+        // skipped: two rewrites in a row would fight each other.
+        let post_process = self.post_process && !assistant;
         let cancel_generation = rm.cancel_generation();
 
         tauri::async_runtime::spawn(async move {
@@ -871,10 +878,48 @@ impl ShortcutAction for TranscribeAction {
                                 }
                             }
 
+                            // Assistant mode: the transcript is an instruction.
+                            // Whatever comes back takes the place of the text
+                            // that would have been typed, and an action that
+                            // needs no paste ends the turn here.
+                            let mut text_for_hook = processed.final_text;
+                            if assistant {
+                                show_processing_overlay(&ah);
+                                let settings = get_settings(&ah);
+                                let Some(outcome) = complete_unless_cancelled(
+                                    crate::assistant::run(&ah, &settings, &text_for_hook),
+                                    || rm.was_cancelled_since(cancel_generation),
+                                )
+                                .await
+                                else {
+                                    debug!("Assistant cancelled");
+                                    utils::hide_recording_overlay(&ah);
+                                    set_tray_state(&ah, TrayIconState::Idle);
+                                    return;
+                                };
+                                match outcome {
+                                    Ok(crate::assistant::AssistantOutcome::Paste(text)) => {
+                                        text_for_hook = text;
+                                    }
+                                    Ok(crate::assistant::AssistantOutcome::Done) => {
+                                        debug!("Assistant handled the command; nothing to paste");
+                                        utils::hide_recording_overlay(&ah);
+                                        set_tray_state(&ah, TrayIconState::Idle);
+                                        return;
+                                    }
+                                    Err(e) => {
+                                        error!("Assistant failed: {}", e);
+                                        utils::hide_recording_overlay(&ah);
+                                        set_tray_state(&ah, TrayIconState::Idle);
+                                        return;
+                                    }
+                                }
+                            }
+
                             // The user's hook only changes what gets pasted;
                             // history above keeps the text as produced.
                             let Some(final_text) = complete_unless_cancelled(
-                                crate::transcription_hook::apply(&ah, processed.final_text),
+                                crate::transcription_hook::apply(&ah, text_for_hook),
                                 || rm.was_cancelled_since(cancel_generation),
                             )
                             .await
@@ -1093,11 +1138,22 @@ pub static ACTION_MAP: Lazy<HashMap<String, Arc<dyn ShortcutAction>>> = Lazy::ne
         "transcribe".to_string(),
         Arc::new(TranscribeAction {
             post_process: false,
+            assistant: false,
         }) as Arc<dyn ShortcutAction>,
     );
     map.insert(
         "transcribe_with_post_process".to_string(),
-        Arc::new(TranscribeAction { post_process: true }) as Arc<dyn ShortcutAction>,
+        Arc::new(TranscribeAction {
+            post_process: true,
+            assistant: false,
+        }) as Arc<dyn ShortcutAction>,
+    );
+    map.insert(
+        "assistant".to_string(),
+        Arc::new(TranscribeAction {
+            post_process: false,
+            assistant: true,
+        }) as Arc<dyn ShortcutAction>,
     );
     map.insert(
         "cancel".to_string(),

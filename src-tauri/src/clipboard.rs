@@ -3,7 +3,7 @@ use crate::input::{self, EnigoState};
 use crate::settings::TypingTool;
 use crate::settings::{get_settings, AppSettings, AutoSubmitKey, ClipboardHandling, PasteMethod};
 use enigo::{Direction, Enigo, Key, Keyboard};
-use log::info;
+use log::{debug, info};
 use std::process::Command;
 #[cfg(target_os = "linux")]
 use std::sync::OnceLock;
@@ -58,6 +58,60 @@ fn write_text_to_clipboard(app_handle: &AppHandle, text: &str) -> Result<(), Str
         .clipboard()
         .write_text(text)
         .map_err(|e| format!("Failed to write to clipboard: {}", e))
+}
+
+/// Reads the text the user currently has highlighted, or `None` if nothing is
+/// selected.
+///
+/// There is no portable "give me the selection" call, so this copies it and
+/// reads the clipboard back. The clipboard is saved first and restored
+/// afterwards, so the user's own copied text survives — the same contract the
+/// paste path already honours.
+///
+/// Returning `None` is normal and not an error: it just means assistant mode
+/// should treat the utterance as a command rather than a rewrite.
+pub(crate) fn read_selection(app_handle: &AppHandle) -> Option<String> {
+    let clipboard = app_handle.clipboard();
+    let saved = clipboard.read_text().ok();
+
+    // A sentinel lets us tell "copied nothing" (sentinel survives, because the
+    // app had no selection to put on the clipboard) apart from "copied text
+    // that happens to equal what was already there".
+    const SENTINEL: &str = "\u{0}jarvis-no-selection\u{0}";
+    if write_text_to_clipboard(app_handle, SENTINEL).is_err() {
+        return None;
+    }
+
+    let copied = with_enigo(app_handle, |enigo| input::send_copy(enigo, 40))
+        .map_err(|e| debug!("Assistant: copy chord failed: {e}"))
+        .is_ok();
+
+    // Apps answer Ctrl+C asynchronously; poll briefly instead of guessing a delay.
+    let mut selection = None;
+    if copied {
+        for _ in 0..25 {
+            std::thread::sleep(Duration::from_millis(20));
+            match clipboard.read_text() {
+                Ok(text) if text != SENTINEL => {
+                    selection = Some(text);
+                    break;
+                }
+                _ => {}
+            }
+        }
+    }
+
+    // Put back whatever the user had, including the empty case.
+    match &saved {
+        Some(text) => {
+            let _ = write_text_to_clipboard(app_handle, text);
+        }
+        None => {
+            let _ = clipboard.clear();
+        }
+    }
+
+    selection.filter(|s| !s.trim().is_empty())
 }
 
 fn finish_clipboard_paste(

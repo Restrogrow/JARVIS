@@ -577,7 +577,10 @@ pub struct TranscriptionCoordinator {
 }
 
 pub fn is_transcribe_binding(id: &str) -> bool {
-    id == "transcribe" || id == "transcribe_with_post_process"
+    // "assistant" records and transcribes exactly like the others; it only
+    // differs in what happens to the transcript afterwards, so it belongs on
+    // the same activation path (toggle / push-to-talk / hold-or-toggle).
+    id == "transcribe" || id == "transcribe_with_post_process" || id == "assistant"
 }
 
 impl TranscriptionCoordinator {
