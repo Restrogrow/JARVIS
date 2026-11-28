@@ -41,7 +41,8 @@ pub fn handle_shortcut_event(
                 binding_id,
                 hotkey_string,
                 is_pressed,
-                settings.shortcut_activation,
+                crate::transcription_coordinator::forced_activation(binding_id)
+                    .unwrap_or(settings.shortcut_activation),
                 std::time::Duration::from_millis(settings.hold_threshold_ms),
             );
         } else {

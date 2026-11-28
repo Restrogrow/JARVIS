@@ -580,7 +580,16 @@ pub fn is_transcribe_binding(id: &str) -> bool {
     // "assistant" records and transcribes exactly like the others; it only
     // differs in what happens to the transcript afterwards, so it belongs on
     // the same activation path (toggle / push-to-talk / hold-or-toggle).
-    id == "transcribe" || id == "transcribe_with_post_process" || id == "assistant"
+    id == "transcribe"
+        || id == "transcribe_with_post_process"
+        || id == "assistant"
+        || id == "meeting"
+}
+
+/// Meeting recordings run for minutes or hours, so they are always toggled —
+/// holding a key for a whole call is not a thing anyone can do.
+pub fn forced_activation(id: &str) -> Option<crate::settings::ShortcutActivation> {
+    (id == "meeting").then_some(crate::settings::ShortcutActivation::Toggle)
 }
 
 impl TranscriptionCoordinator {

@@ -348,6 +348,14 @@
           "transcribe_with_post_process": {
             "name": "Post-Processing Hotkey",
             "description": "Optional: A dedicated hotkey that always applies AI post-processing to your transcription."
+          },
+          "assistant": {
+            "name": "Assistant Shortcut",
+            "description": "Speak an instruction instead of text. With something selected it rewrites the selection; with nothing selected it answers or opens what you asked for."
+          },
+          "meeting": {
+            "name": "Meeting Shortcut",
+            "description": "Record a meeting or call. Press once to start, again to stop. Everything is transcribed on this computer and saved to History instead of being typed."
           }
         },
         "errors": {
@@ -907,6 +915,10 @@
         "description": "Start assistant mode by saying the wake word, with no shortcut. Keeps the microphone open and transcribes nearby speech on this computer to listen for it, which uses more battery.",
         "wordLabel": "Word"
       }
+    },
+    "meeting": {
+      "title": "Meeting",
+      "description": "Record a call and get the transcript, without typing a word of it. Everything is recorded and transcribed on this computer, so it keeps working with no internet. Transcripts are saved to History, where you can summarise one with AI later."
     }
   },
   "footer": {

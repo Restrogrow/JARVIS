@@ -31,10 +31,10 @@ mod signal_handle;
 mod system_languages;
 mod transcription_coordinator;
 mod transcription_hook;
-mod wake_word;
 mod tray;
 mod tray_i18n;
 mod utils;
+mod wake_word;
 pub mod webkit_renderer;
 
 pub use cli::CliArgs;

@@ -28,6 +28,7 @@ use crate::audio_toolkit::VadPolicy;
 use crate::managers::audio::{AudioRecordingManager, WAKE_BINDING_ID};
 use crate::managers::transcription::TranscriptionManager;
 use crate::settings::get_settings;
+use crate::tray::{set_tray_state, TrayIconState};
 
 /// Silence that ends an utterance. Long enough to survive the pause between
 /// "Jarvis" and the command, short enough to stay responsive.
@@ -43,6 +44,17 @@ const MIN_SAMPLES: usize = 16_000 / 2; // 0.5s
 const BACKOFF: Duration = Duration::from_millis(400);
 
 static RUNNING: AtomicBool = AtomicBool::new(false);
+
+/// Takes the overlay down on every exit path, including an early return or a
+/// panic inside the assistant.
+struct OverlayGuard(AppHandle);
+
+impl Drop for OverlayGuard {
+    fn drop(&mut self) {
+        crate::utils::hide_recording_overlay(&self.0);
+        set_tray_state(&self.0, TrayIconState::Idle);
+    }
+}
 
 /// Starts or stops the listener to match the current settings. Safe to call
 /// repeatedly; only one listener thread ever exists.
@@ -188,8 +200,16 @@ fn handle_utterance(app: &AppHandle, samples: Vec<f32>) {
     }
 
     info!("Wake word: triggered");
+
+    // Only now, once we know this was addressed to us. Showing anything while
+    // idly listening would leave the overlay on screen permanently.
+    crate::utils::show_processing_overlay(app);
+    set_tray_state(app, TrayIconState::Transcribing);
+
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
+        // Whatever happens below, the overlay must come down.
+        let _overlay = OverlayGuard(app.clone());
         let settings = get_settings(&app);
         match crate::assistant::run(&app, &settings, &instruction).await {
             Ok(crate::assistant::AssistantOutcome::Paste(text)) => {
@@ -230,11 +250,7 @@ fn strip_wake_word(text: &str, wake_word: &str) -> Option<String> {
 
     // The next character must be a boundary, so "jarvisd" doesn't match "jarvis".
     let rest = &trimmed[wake_lower.len()..];
-    if rest
-        .chars()
-        .next()
-        .is_some_and(|c| c.is_alphanumeric())
-    {
+    if rest.chars().next().is_some_and(|c| c.is_alphanumeric()) {
         return None;
     }
 

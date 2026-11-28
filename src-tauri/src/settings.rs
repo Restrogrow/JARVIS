@@ -1035,6 +1035,22 @@ pub fn get_default_settings() -> AppSettings {
             current_binding: default_assistant_shortcut.to_string(),
         },
     );
+    // Meeting mode. Records a whole call locally and transcribes it on this
+    // machine; nothing is pasted and nothing needs the network. The transcript
+    // lands in history, where it can be summarised by AI later — so a dropped
+    // connection during the call costs nothing.
+    bindings.insert(
+        "meeting".to_string(),
+        ShortcutBinding {
+            id: "meeting".to_string(),
+            name: "Meeting".to_string(),
+            description:
+                "Record a meeting or call. Press once to start, again to stop. The transcript is saved to History instead of being typed."
+                    .to_string(),
+            default_binding: "shift_right+m".to_string(),
+            current_binding: "shift_right+m".to_string(),
+        },
+    );
     bindings.insert(
         "cancel".to_string(),
         ShortcutBinding {

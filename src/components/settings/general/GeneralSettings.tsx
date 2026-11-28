@@ -40,6 +40,12 @@ export const GeneralSettings: React.FC = () => {
         <ShortcutInput shortcutId="assistant" grouped={true} />
         <WakeWord descriptionMode="tooltip" grouped={true} />
       </SettingsGroup>
+      <SettingsGroup
+        title={t("settings.meeting.title")}
+        description={t("settings.meeting.description")}
+      >
+        <ShortcutInput shortcutId="meeting" grouped={true} />
+      </SettingsGroup>
       <SettingsGroup title={t("settings.languages.title")}>
         <PreferredLanguages descriptionMode="tooltip" grouped={true} />
         {speaksChinese && (

@@ -147,11 +147,7 @@ pub(crate) async fn run(
     }
 }
 
-async fn rewrite(
-    llm: &Llm,
-    instruction: &str,
-    selected: &str,
-) -> Result<AssistantOutcome, String> {
+async fn rewrite(llm: &Llm, instruction: &str, selected: &str) -> Result<AssistantOutcome, String> {
     let prompt = format!(
         "Instruction: {instruction}\n\n<text>\n{selected}\n</text>\n\n\
          Rewrite the text between the tags per the instruction. \

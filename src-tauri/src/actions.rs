@@ -16,7 +16,7 @@ use crate::utils::{
     self, show_processing_overlay, show_recording_overlay, show_transcribing_overlay,
 };
 use crate::TranscriptionCoordinator;
-use log::{debug, error, warn};
+use log::{debug, error, info, warn};
 use once_cell::sync::Lazy;
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -138,6 +138,10 @@ struct TranscribeAction {
     /// Replaces post-processing rather than running alongside it — the
     /// assistant has its own prompt and decides what gets pasted, if anything.
     assistant: bool,
+    /// Meeting mode: a whole call, transcribed locally and saved to history
+    /// rather than typed. Pasting an hour of conversation into whatever window
+    /// happened to be focused is never what anyone wants.
+    meeting: bool,
 }
 
 /// Field name for structured output JSON schema
@@ -741,6 +745,7 @@ impl ShortcutAction for TranscribeAction {
 
         let binding_id = binding_id.to_string(); // Clone binding_id for the async task
         let assistant = self.assistant;
+        let meeting = self.meeting;
         // Assistant mode runs its own LLM step, so the post-processing one is
         // skipped: two rewrites in a row would fight each other.
         let post_process = self.post_process && !assistant;
@@ -876,6 +881,21 @@ impl ShortcutAction for TranscribeAction {
                                 ) {
                                     error!("Failed to save history entry: {}", err);
                                 }
+                            }
+
+                            // Meeting mode stops here: the transcript is in
+                            // history (saved just above) and that is the whole
+                            // point. Nothing is pasted and nothing was sent
+                            // anywhere — summarising it with AI is a separate,
+                            // later, optional step from the History screen.
+                            if meeting {
+                                info!(
+                                    "Meeting recorded: {} chars saved to history",
+                                    processed.final_text.chars().count()
+                                );
+                                utils::hide_recording_overlay(&ah);
+                                set_tray_state(&ah, TrayIconState::Idle);
+                                return;
                             }
 
                             // Assistant mode: the transcript is an instruction.
@@ -1139,6 +1159,7 @@ pub static ACTION_MAP: Lazy<HashMap<String, Arc<dyn ShortcutAction>>> = Lazy::ne
         Arc::new(TranscribeAction {
             post_process: false,
             assistant: false,
+            meeting: false,
         }) as Arc<dyn ShortcutAction>,
     );
     map.insert(
@@ -1146,6 +1167,7 @@ pub static ACTION_MAP: Lazy<HashMap<String, Arc<dyn ShortcutAction>>> = Lazy::ne
         Arc::new(TranscribeAction {
             post_process: true,
             assistant: false,
+            meeting: false,
         }) as Arc<dyn ShortcutAction>,
     );
     map.insert(
@@ -1153,6 +1175,15 @@ pub static ACTION_MAP: Lazy<HashMap<String, Arc<dyn ShortcutAction>>> = Lazy::ne
         Arc::new(TranscribeAction {
             post_process: false,
             assistant: true,
+            meeting: false,
+        }) as Arc<dyn ShortcutAction>,
+    );
+    map.insert(
+        "meeting".to_string(),
+        Arc::new(TranscribeAction {
+            post_process: false,
+            assistant: false,
+            meeting: true,
         }) as Arc<dyn ShortcutAction>,
     );
     map.insert(
