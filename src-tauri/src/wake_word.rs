@@ -101,10 +101,16 @@ fn listen_loop(app: &AppHandle) {
 fn capture_utterance(app: &AppHandle) -> Option<Vec<f32>> {
     let rm = app.try_state::<Arc<AudioRecordingManager>>()?;
 
-    // A model that isn't loaded would make every capture pointless work.
+    // Capturing with no model loaded would be pointless work. The model also
+    // unloads on its own after `model_unload_timeout` of no dictation, so the
+    // listener has to ask for it back — otherwise wake-word listening works
+    // until that timer fires and then silently never triggers again.
     let tm = app.try_state::<Arc<TranscriptionManager>>()?;
     if !tm.is_model_loaded() {
-        return None;
+        // `false`: a load failure here is background work the user never asked
+        // for, so it must not raise a notice at them.
+        tm.initiate_model_load(false);
+        return None; // ready on a later pass
     }
 
     rm.reset_speech_clock();
