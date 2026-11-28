@@ -237,3 +237,23 @@ pub async fn summarize_history_entry(
         )
         .map_err(|e| e.to_string())
 }
+
+/// Starts or stops a meeting recording from the UI.
+///
+/// Goes through the same coordinator the hotkey uses, so the button and the
+/// shortcut can't disagree about whether a meeting is running — there is one
+/// state machine, not two.
+#[tauri::command]
+#[specta::specta]
+pub fn toggle_meeting_recording(app: AppHandle) {
+    crate::signal_handle::send_transcription_input(&app, "meeting", "meetings screen");
+}
+
+/// Whether a meeting is recording right now, for the button's label.
+#[tauri::command]
+#[specta::specta]
+pub fn is_meeting_recording(
+    recording_manager: State<'_, Arc<crate::managers::audio::AudioRecordingManager>>,
+) -> bool {
+    recording_manager.active_binding().as_deref() == Some("meeting")
+}

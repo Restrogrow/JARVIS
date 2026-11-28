@@ -1067,6 +1067,16 @@ impl AudioRecordingManager {
         );
     }
 
+    /// Which binding is recording right now, if any. Lets the UI show the
+    /// state of a recording it did not start, such as a meeting begun with the
+    /// hotkey.
+    pub fn active_binding(&self) -> Option<String> {
+        match &*self.state.lock().unwrap() {
+            RecordingState::Recording { binding_id } => Some(binding_id.clone()),
+            _ => None,
+        }
+    }
+
     /// Milliseconds since the last frame that passed VAD, or `u64::MAX` if no
     /// speech has been seen yet.
     pub fn ms_since_speech(&self) -> u64 {

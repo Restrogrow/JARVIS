@@ -1029,6 +1029,22 @@ async summarizeHistoryEntry(id: number) : Promise<Result<HistoryEntry, string>> 
 }
 },
 /**
+ * Starts or stops a meeting recording from the UI.
+ * 
+ * Goes through the same coordinator the hotkey uses, so the button and the
+ * shortcut can't disagree about whether a meeting is running — there is one
+ * state machine, not two.
+ */
+async toggleMeetingRecording() : Promise<void> {
+    await TAURI_INVOKE("toggle_meeting_recording");
+},
+/**
+ * Whether a meeting is recording right now, for the button's label.
+ */
+async isMeetingRecording() : Promise<boolean> {
+    return await TAURI_INVOKE("is_meeting_recording");
+},
+/**
  * Queues the entry to be transcribed again with the current model. Its
  * progress and outcome arrive as `TranscriptionJob` events.
  */
@@ -1279,7 +1295,12 @@ language: string | null;
 /**
  * How that language was chosen; `None` before it was recorded.
  */
-language_source: LanguageSource | null }
+language_source: LanguageSource | null; 
+/**
+ * A recorded meeting rather than a dictation. Meetings are never
+ * typed anywhere, so they only exist here.
+ */
+is_meeting: boolean }
 export type HistoryUpdatePayload = { action: "added"; entry: HistoryEntry } | { action: "updated"; entry: HistoryEntry } | { action: "deleted"; id: number } | { action: "toggled"; id: number }
 /**
  * Result of changing keyboard implementation

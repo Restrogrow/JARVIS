@@ -35,14 +35,22 @@ static MIGRATIONS: &[M] = &[
     M::up("ALTER TABLE transcription_history ADD COLUMN post_process_requested BOOLEAN NOT NULL DEFAULT 0;"),
 ];
 
-/// Nullable columns added outside [`MIGRATIONS`]; see
-/// [`HistoryManager::apply_migrations`].
-const ADDED_COLUMNS: &[&str] = &["source_name", "language", "language_source"];
+/// Nullable columns added outside [`MIGRATIONS`], as (name, SQL type); see
+/// [`HistoryManager::apply_migrations`] for why these are not migrations.
+const ADDED_COLUMNS: &[(&str, &str)] = &[
+    ("source_name", "TEXT"),
+    ("language", "TEXT"),
+    ("language_source", "TEXT"),
+    // Marks a recorded meeting rather than a dictation, so the Meetings
+    // screen can show only those. Nullable on purpose: rows written before
+    // this column existed read as NULL, which maps to false.
+    ("is_meeting", "INTEGER"),
+];
 
 /// Every column a [`HistoryEntry`] is read from.
 const ENTRY_COLUMNS: &str = "id, file_name, timestamp, saved, title, transcription_text, \
     post_processed_text, post_process_prompt, post_process_requested, source_name, language, \
-    language_source";
+    language_source, is_meeting";
 
 #[derive(Clone, Debug, Serialize, Deserialize, Type)]
 pub struct PaginatedHistory {
@@ -81,6 +89,9 @@ pub struct HistoryEntry {
     pub language: Option<String>,
     /// How that language was chosen; `None` before it was recorded.
     pub language_source: Option<LanguageSource>,
+    /// A recorded meeting rather than a dictation. Meetings are never
+    /// typed anywhere, so they only exist here.
+    pub is_meeting: bool,
 }
 
 pub struct HistoryManager {
@@ -173,10 +184,10 @@ impl HistoryManager {
 
         // Not a migration: a higher user_version makes released builds refuse
         // the database, while an extra nullable column is invisible to them.
-        for column in ADDED_COLUMNS {
+        for (column, sql_type) in ADDED_COLUMNS {
             if !Self::has_column(conn, column)? {
                 conn.execute(
-                    &format!("ALTER TABLE transcription_history ADD COLUMN {column} TEXT"),
+                    &format!("ALTER TABLE transcription_history ADD COLUMN {column} {sql_type}"),
                     [],
                 )?;
                 info!("Added the {column} column to transcription history");
@@ -272,6 +283,7 @@ impl HistoryManager {
                 .get::<_, Option<String>>("language_source")?
                 .as_deref()
                 .and_then(LanguageSource::parse),
+            is_meeting: row.get::<_, Option<i64>>("is_meeting")?.unwrap_or(0) != 0,
         })
     }
 
@@ -289,6 +301,7 @@ impl HistoryManager {
         post_processed_text: Option<String>,
         post_process_prompt: Option<String>,
         language: Option<LanguageDecision>,
+        is_meeting: bool,
     ) -> Result<HistoryEntry> {
         let (language, language_source) = split_language(language);
         let entry = self.insert_entry(HistoryEntry {
@@ -304,6 +317,7 @@ impl HistoryManager {
             source_name: None,
             language,
             language_source,
+            is_meeting,
         })?;
 
         self.cleanup_old_entries()?;
@@ -325,6 +339,7 @@ impl HistoryManager {
             post_processed_text: None,
             post_process_prompt: None,
             post_process_requested: false,
+            is_meeting: false,
             source_name: Some(source_name),
             language: None,
             language_source: None,
@@ -348,8 +363,9 @@ impl HistoryManager {
                 post_process_requested,
                 source_name,
                 language,
-                language_source
-            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+                language_source,
+                is_meeting
+            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
             params![
                 &entry.file_name,
                 entry.timestamp,
@@ -750,7 +766,8 @@ mod tests {
                 post_process_requested BOOLEAN NOT NULL DEFAULT 0,
                 source_name TEXT,
                 language TEXT,
-                language_source TEXT
+                language_source TEXT,
+                is_meeting INTEGER
             );",
         )
         .expect("create transcription_history table");
@@ -792,7 +809,7 @@ mod tests {
     fn migrating_adds_columns_without_raising_the_version() {
         let mut conn = Connection::open_in_memory().expect("open in-memory db");
         HistoryManager::apply_migrations(&mut conn).expect("migrate");
-        for column in ADDED_COLUMNS {
+        for (column, _) in ADDED_COLUMNS {
             assert!(HistoryManager::has_column(&conn, column).expect("read table info"));
         }
         assert_eq!(user_version(&conn), MIGRATIONS.len() as i32);

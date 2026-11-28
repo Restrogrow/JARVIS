@@ -19,7 +19,8 @@
     "postProcessing": "पोस्ट प्रोसेस",
     "history": "हिस्ट्री",
     "debug": "डिबग",
-    "about": "बारेमा"
+    "about": "बारेमा",
+    "meetings": "Meetings"
   },
   "onboarding": {
     "customModelDescription": "आधिकारिक रूपमा समर्थित छैन",
@@ -921,6 +922,21 @@
     "meeting": {
       "title": "Meeting",
       "description": "Record a call and get the transcript, without typing a word of it. Everything is recorded and transcribed on this computer, so it keeps working with no internet. Transcripts are saved to History, where you can summarise one with AI later."
+    },
+    "meetings": {
+      "title": "Record a meeting",
+      "description": "Recording and transcription both happen on this computer, so a call keeps working with no internet. Nothing is typed anywhere — the transcript lands here, and you can summarise it with AI afterwards.",
+      "start": "Start recording",
+      "stop": "Stop recording",
+      "recordingNow": "Recording…",
+      "idle": "Not recording",
+      "recorded": "Recorded meetings",
+      "loading": "Loading…",
+      "empty": "No meetings yet. Start one above, or press the Meeting shortcut.",
+      "wordCount": "{{count}} words",
+      "copy": "Copy",
+      "showMore": "Show more",
+      "showLess": "Show less"
     }
   },
   "footer": {

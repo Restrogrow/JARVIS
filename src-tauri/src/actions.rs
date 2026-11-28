@@ -878,6 +878,7 @@ impl ShortcutAction for TranscribeAction {
                                     processed.post_processed_text.clone(),
                                     processed.post_process_prompt.clone(),
                                     language,
+                                    meeting,
                                 ) {
                                     error!("Failed to save history entry: {}", err);
                                 }
@@ -1082,6 +1083,7 @@ impl ShortcutAction for TranscribeAction {
                                     None,
                                     None,
                                     None,
+                                    meeting,
                                 ) {
                                     error!("Failed to save failed history entry: {}", save_err);
                                 }
