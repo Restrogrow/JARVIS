@@ -526,6 +526,14 @@ impl ShortcutAction for TranscribeAction {
         let start_time = Instant::now();
         debug!("TranscribeAction::start called for binding: {}", binding_id);
 
+        // Clear anything a previous meeting left behind before the first
+        // segment of this one starts.
+        if self.meeting {
+            if let Some(session) = app.try_state::<Arc<crate::meeting::MeetingSession>>() {
+                session.begin();
+            }
+        }
+
         // Load model in the background
         let tm = app.state::<Arc<TranscriptionManager>>();
         let rm = app.state::<Arc<AudioRecordingManager>>();
@@ -760,6 +768,13 @@ impl ShortcutAction for TranscribeAction {
 
             let stop_recording_time = Instant::now();
             if let Some(samples) = rm.stop_recording(&binding_id, cancel_generation) {
+                // A paused-and-resumed meeting arrives as several segments;
+                // join them so the transcriber sees one recording.
+                let samples = if meeting {
+                    crate::meeting::finish(&ah, samples)
+                } else {
+                    samples
+                };
                 // Read now: by the time transcribing ends, another take may
                 // have replaced it.
                 let input_silent = rm.last_input_silent();

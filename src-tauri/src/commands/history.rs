@@ -257,3 +257,44 @@ pub fn is_meeting_recording(
 ) -> bool {
     recording_manager.active_binding().as_deref() == Some("meeting")
 }
+
+/// How a meeting recording is doing right now, for the overlay and the
+/// Meetings screen.
+#[derive(serde::Serialize, specta::Type)]
+pub struct MeetingStatus {
+    /// A meeting is running — paused counts as running.
+    pub active: bool,
+    pub paused: bool,
+    /// Recorded seconds, pauses excluded.
+    pub elapsed_secs: u64,
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn meeting_status(
+    recording_manager: State<'_, Arc<crate::managers::audio::AudioRecordingManager>>,
+    session: State<'_, Arc<crate::meeting::MeetingSession>>,
+) -> MeetingStatus {
+    let paused = session.is_paused();
+    MeetingStatus {
+        // While paused the recorder is idle by design (the microphone is
+        // released), so "is it recording" alone would read as finished.
+        active: paused
+            || recording_manager.active_binding().as_deref()
+                == Some(crate::meeting::MEETING_BINDING_ID),
+        paused,
+        elapsed_secs: session.elapsed().as_secs(),
+    }
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn pause_meeting(app: AppHandle) -> Result<(), String> {
+    crate::meeting::pause(&app)
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn resume_meeting(app: AppHandle) -> Result<(), String> {
+    crate::meeting::resume(&app)
+}

@@ -1,12 +1,30 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Mic, Square, Sparkles, Trash2, Copy, Check } from "lucide-react";
+import {
+  Mic,
+  Square,
+  Sparkles,
+  Trash2,
+  Copy,
+  Check,
+  Pause,
+  Play,
+} from "lucide-react";
 import { commands, events, type HistoryEntry } from "@/bindings";
 import { SettingsGroup } from "../../ui/SettingsGroup";
 import { Button } from "../../ui/Button";
 import { IconButton } from "../../ui/IconButton";
 import { notify } from "@/stores/noticeStore";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
+
+/** h:mm:ss, dropping the hours until there are any. */
+function formatElapsed(total: number): string {
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
+}
 
 /** How often the button re-checks whether a meeting is running. */
 const RECORDING_POLL_MS = 1000;
@@ -21,7 +39,11 @@ const RECORDING_POLL_MS = 1000;
 export const MeetingsSettings: React.FC = () => {
   const { t } = useTranslation();
   const [meetings, setMeetings] = useState<HistoryEntry[]>([]);
-  const [recording, setRecording] = useState(false);
+  const [status, setStatus] = useState({
+    active: false,
+    paused: false,
+    elapsed_secs: 0,
+  });
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
@@ -44,9 +66,7 @@ export const MeetingsSettings: React.FC = () => {
   }, [load]);
 
   useEffect(() => {
-    const check = async () => {
-      setRecording(await commands.isMeetingRecording());
-    };
+    const check = async () => setStatus(await commands.meetingStatus());
     void check();
     const id = setInterval(check, RECORDING_POLL_MS);
     return () => clearInterval(id);
@@ -58,28 +78,68 @@ export const MeetingsSettings: React.FC = () => {
         title={t("settings.meetings.title")}
         description={t("settings.meetings.description")}
       >
-        <div className="flex items-center justify-between px-4 py-3">
-          <div className="text-sm text-ink-3">
-            {recording
-              ? t("settings.meetings.recordingNow")
-              : t("settings.meetings.idle")}
-          </div>
-          <Button
-            variant={recording ? "secondary" : "primary"}
-            size="md"
-            onClick={() => void commands.toggleMeetingRecording()}
-          >
-            <span className="flex items-center gap-2">
-              {recording ? (
-                <Square width={14} height={14} />
-              ) : (
-                <Mic width={14} height={14} />
-              )}
-              {recording
-                ? t("settings.meetings.stop")
-                : t("settings.meetings.start")}
+        <div className="flex items-center justify-between px-4 py-3 gap-3">
+          <div className="flex items-center gap-2 min-w-0">
+            {status.active && (
+              <span
+                className={`w-2 h-2 rounded-full shrink-0 ${
+                  status.paused ? "bg-ink-3" : "bg-red-500 animate-pulse"
+                }`}
+              />
+            )}
+            <span className="text-sm text-ink-3 truncate">
+              {!status.active
+                ? t("settings.meetings.idle")
+                : status.paused
+                  ? t("settings.meetings.pausedNow")
+                  : t("settings.meetings.recordingNow")}
             </span>
-          </Button>
+            {status.active && (
+              <span className="text-sm font-mono tabular-nums">
+                {formatElapsed(status.elapsed_secs)}
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            {status.active && (
+              <Button
+                variant="secondary"
+                size="md"
+                onClick={() =>
+                  void (status.paused
+                    ? commands.resumeMeeting()
+                    : commands.pauseMeeting())
+                }
+              >
+                <span className="flex items-center gap-2">
+                  {status.paused ? (
+                    <Play width={14} height={14} />
+                  ) : (
+                    <Pause width={14} height={14} />
+                  )}
+                  {status.paused
+                    ? t("settings.meetings.resume")
+                    : t("settings.meetings.pause")}
+                </span>
+              </Button>
+            )}
+            <Button
+              variant={status.active ? "secondary" : "primary"}
+              size="md"
+              onClick={() => void commands.toggleMeetingRecording()}
+            >
+              <span className="flex items-center gap-2">
+                {status.active ? (
+                  <Square width={14} height={14} />
+                ) : (
+                  <Mic width={14} height={14} />
+                )}
+                {status.active
+                  ? t("settings.meetings.stop")
+                  : t("settings.meetings.start")}
+              </span>
+            </Button>
+          </div>
         </div>
       </SettingsGroup>
 

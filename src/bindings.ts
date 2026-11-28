@@ -1044,6 +1044,25 @@ async toggleMeetingRecording() : Promise<void> {
 async isMeetingRecording() : Promise<boolean> {
     return await TAURI_INVOKE("is_meeting_recording");
 },
+async meetingStatus() : Promise<MeetingStatus> {
+    return await TAURI_INVOKE("meeting_status");
+},
+async pauseMeeting() : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("pause_meeting") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async resumeMeeting() : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("resume_meeting") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 /**
  * Queues the entry to be transcribed again with the current model. Its
  * progress and outcome arrive as `TranscriptionJob` events.
@@ -1381,6 +1400,19 @@ export type LanguageStatus =
  */
 { kind: "auto_unavailable"; language: string; reason: AutoUnavailableReason }
 export type LogLevel = "trace" | "debug" | "info" | "warn" | "error"
+/**
+ * How a meeting recording is doing right now, for the overlay and the
+ * Meetings screen.
+ */
+export type MeetingStatus = { 
+/**
+ * A meeting is running — paused counts as running.
+ */
+active: boolean; paused: boolean; 
+/**
+ * Recorded seconds, pauses excluded.
+ */
+elapsed_secs: number }
 export type ModelInfo = { id: string; name: string; description: string; filename: string; source: ModelSource; size_mb: number; is_downloaded: boolean; is_downloading: boolean; partial_size: number; accuracy_score: number; speed_score: number; supports_translation: boolean; is_recommended: boolean; supported_languages: string[]; supports_language_selection: boolean; is_custom: boolean; supports_streaming: boolean; supports_language_detection: boolean }
 export type ModelLoadStatus = { is_loaded: boolean; current_model: string | null }
 /**

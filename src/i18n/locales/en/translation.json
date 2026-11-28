@@ -936,7 +936,10 @@
       "wordCount": "{{count}} words",
       "copy": "Copy",
       "showMore": "Show more",
-      "showLess": "Show less"
+      "showLess": "Show less",
+      "pause": "Pause",
+      "resume": "Resume",
+      "pausedNow": "Paused"
     }
   },
   "footer": {
