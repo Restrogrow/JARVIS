@@ -1013,16 +1013,15 @@ pub fn get_default_settings() -> AppSettings {
     // Assistant mode. Same recording flow as transcribe, but the transcript is
     // an instruction rather than text to type: with a selection it rewrites it,
     // without one it answers or opens something.
-    // A two-key chord on the right hand, so it can be *held* while speaking.
-    // With hold_or_toggle activation a chord that gets tapped (ctrl+alt+space
-    // was) falls under the hold threshold and locks into toggle mode, which
-    // reads as "the recording never stops".
-    #[cfg(target_os = "windows")]
-    let default_assistant_shortcut = "ctrl_right+space";
-    #[cfg(target_os = "macos")]
-    let default_assistant_shortcut = "option_right+space";
-    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
-    let default_assistant_shortcut = "ctrl_right+space";
+    // Deliberately the same modifier as the transcribe default, one key over.
+    //
+    // Two things this avoids. A chord that gets *tapped* rather than held
+    // (ctrl+alt+space did, with three keys) falls under hold_threshold_ms and
+    // locks into toggle mode under hold_or_toggle activation, so the recording
+    // appears never to stop. And a side-specific modifier the user doesn't
+    // already reach for (ctrl_right) silently never fires, since the left-hand
+    // key does not match it.
+    let default_assistant_shortcut = "shift_right+'";
 
     bindings.insert(
         "assistant".to_string(),
